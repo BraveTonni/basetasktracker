@@ -9,6 +9,8 @@ from src.domain.errors import NotFoundError
 from src.domain.task import Task
 
 BOARD_CREATED = "kanban.board.created"
+COLUMN_ADDED = "kanban.column.added"
+COLUMN_REMOVED = "kanban.column.removed"
 TASK_CREATED = "kanban.task.created"
 TASK_MOVED = "kanban.task.moved"
 TASK_DELETED = "kanban.task.deleted"
@@ -43,6 +45,38 @@ class KanbanService:
             event_id=f"board.created:{board.id}",
         )
         return board
+
+    def add_column(
+        self, board_id: str, name: str, column_id: int | None = None
+    ) -> Column:
+        board = self.get_board(board_id)
+        if column_id is None:
+            column_id = max(
+                (column.id for column in board.columns), default=0
+            ) + 1
+        column = Column(column_id, name, column_id)
+        board.add_column(column)
+        self._repository.save(board)
+        self._events.publish(
+            COLUMN_ADDED,
+            {
+                "board_id": board_id,
+                "column_id": column_id,
+                "name": name,
+            },
+            event_id=f"column.added:{board_id}:{column_id}",
+        )
+        return column
+
+    def remove_column(self, board_id: str, column_id: int) -> None:
+        board = self.get_board(board_id)
+        board.remove_column(column_id)
+        self._repository.save(board)
+        self._events.publish(
+            COLUMN_REMOVED,
+            {"board_id": board_id, "column_id": column_id},
+            event_id=f"column.removed:{board_id}:{column_id}",
+        )
 
     def create_task(
         self,

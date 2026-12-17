@@ -161,6 +161,40 @@ main {
   padding: 1px 8px;
 }
 
+.column-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.column-delete {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s, background 0.12s, color 0.12s;
+}
+
+.column:hover .column-delete {
+  opacity: 1;
+}
+
+.column-delete:hover {
+  background: #fee2e2;
+  color: var(--danger);
+}
+
+.column.add-column {
+  background: transparent;
+  border-style: dashed;
+  box-shadow: none;
+}
+
 .tasks {
   display: flex;
   flex-direction: column;

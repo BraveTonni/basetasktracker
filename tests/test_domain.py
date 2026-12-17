@@ -70,3 +70,21 @@ def test_column_take_task_rejects_duplicates() -> None:
 def test_unknown_column_lookup_raises() -> None:
     with pytest.raises(NotFoundError):
         make_board().column(42)
+
+
+def test_remove_empty_column() -> None:
+    board = make_board()
+    board.remove_column(2)
+    assert [column.id for column in board.columns] == [1]
+
+
+def test_remove_column_with_tasks_raises() -> None:
+    board = make_board()
+    add_task(board, column_id=2)
+    with pytest.raises(ValidationError):
+        board.remove_column(2)
+
+
+def test_remove_unknown_column_raises() -> None:
+    with pytest.raises(NotFoundError):
+        make_board().remove_column(99)

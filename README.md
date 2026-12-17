@@ -49,6 +49,8 @@ Published kinds:
 | Kind | When |
 |---|---|
 | `kanban.board.created` | board created |
+| `kanban.column.added` | column added to board |
+| `kanban.column.removed` | empty column removed |
 | `kanban.task.created` | task added to column |
 | `kanban.task.moved` | task moved between columns |
 | `kanban.task.deleted` | task removed |
@@ -89,6 +91,8 @@ All endpoints are versioned: `/api/v1`.
 | GET | `/api/v1/boards` | list boards |
 | POST | `/api/v1/boards` | create board `{name, id?, columns?}` |
 | GET | `/api/v1/boards/{id}` | board with columns and tasks |
+| POST | `/api/v1/boards/{id}/columns` | add column `{name, id?}` (id = max+1) |
+| DELETE | `/api/v1/boards/{id}/columns/{column_id}` | remove empty column |
 | POST | `/api/v1/boards/{id}/tasks` | create task `{column_id, title, description?}` |
 | PATCH | `/api/v1/boards/{id}/tasks/{task_id}` | move task `{column_id}` |
 | DELETE | `/api/v1/boards/{id}/tasks/{task_id}` | delete task |

@@ -8,6 +8,11 @@ class ColumnCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
 
 
+class ColumnAdd(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    id: int | None = Field(default=None, ge=1)
+
+
 class BoardCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     id: str | None = Field(default=None, max_length=100, pattern=r"[\w-]+")

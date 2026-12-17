@@ -54,6 +54,65 @@ def test_list_boards(client: TestClient) -> None:
     assert sorted(b["name"] for b in boards) == ["One", "Two"]
 
 
+def test_column_lifecycle(client: TestClient) -> None:
+    created = client.post(
+        "/api/v1/boards", json={"name": "QA", "columns": COLUMNS}
+    )
+    board_id = created.json()["id"]
+
+    added = client.post(
+        f"/api/v1/boards/{board_id}/columns",
+        json={"name": "Review"},
+    )
+    assert added.status_code == 201
+    ids = [column["id"] for column in added.json()["columns"]]
+    assert 3 in ids
+
+    removed = client.delete(
+        f"/api/v1/boards/{board_id}/columns/3"
+    )
+    assert removed.status_code == 200
+    ids = [
+        column["id"]
+        for column in client.get(
+            f"/api/v1/boards/{board_id}"
+        ).json()["columns"]
+    ]
+    assert 3 not in ids
+
+
+def test_delete_non_empty_column_returns_400(
+    client: TestClient,
+) -> None:
+    created = client.post(
+        "/api/v1/boards", json={"name": "QA", "columns": COLUMNS}
+    )
+    board_id = created.json()["id"]
+    client.post(
+        f"/api/v1/boards/{board_id}/tasks",
+        json={"column_id": 1, "title": "t"},
+    )
+
+    response = client.delete(
+        f"/api/v1/boards/{board_id}/columns/1"
+    )
+    assert response.status_code == 400
+
+
+def test_delete_unknown_column_returns_404(
+    client: TestClient,
+) -> None:
+    created = client.post(
+        "/api/v1/boards", json={"name": "QA", "columns": COLUMNS}
+    )
+    board_id = created.json()["id"]
+
+    response = client.delete(
+        f"/api/v1/boards/{board_id}/columns/99"
+    )
+    assert response.status_code == 404
+
+
 def test_unknown_board_returns_404(client: TestClient) -> None:
     response = client.get("/api/v1/boards/nope")
     assert response.status_code == 404

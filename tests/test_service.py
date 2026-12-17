@@ -2,6 +2,8 @@ import pytest
 
 from src.application.kanban import (
     BOARD_CREATED,
+    COLUMN_ADDED,
+    COLUMN_REMOVED,
     TASK_CREATED,
     TASK_DELETED,
     TASK_MOVED,
@@ -29,6 +31,31 @@ def test_create_board_publishes_event() -> None:
     assert event["kind"] == BOARD_CREATED
     assert event["payload"]["board_id"] == "b1"
     assert event["event_id"] == "board.created:b1"
+
+
+def test_add_column_autopicks_id_and_publishes() -> None:
+    service, events = make_service()
+    service.create_board("b1", "Board", [(1, "A")])
+
+    column = service.add_column("b1", "B")
+
+    assert column.id == 2
+    event = events.events[-1]
+    assert event["kind"] == COLUMN_ADDED
+    assert event["payload"]["column_id"] == 2
+    assert event["payload"]["name"] == "B"
+
+
+def test_remove_column_publishes_event() -> None:
+    service, events = make_service()
+    service.create_board("b1", "Board", [(1, "A"), (2, "B")])
+
+    service.remove_column("b1", 2)
+
+    event = events.events[-1]
+    assert event["kind"] == COLUMN_REMOVED
+    assert event["payload"]["column_id"] == 2
+    assert [c.id for c in service.get_board("b1").columns] == [1]
 
 
 def test_create_task_publishes_event() -> None:

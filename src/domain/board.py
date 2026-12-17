@@ -29,6 +29,18 @@ class Board:
                 return column
         raise NotFoundError(f"Column {column_id} not found")
 
+    def remove_column(self, column_id: int) -> None:
+        column = self.column(column_id)
+        if column.tasks:
+            raise ValidationError(
+                f"Column {column_id} still has tasks"
+            )
+        self._columns = [
+            existing
+            for existing in self._columns
+            if existing.id != column_id
+        ]
+
     def column_of_task(self, task_id: UUID) -> Column:
         for column in self._columns:
             if column.contains(task_id):

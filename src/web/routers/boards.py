@@ -11,7 +11,7 @@ from src.web.presenter import (
     board_to_dict,
     task_to_dict,
 )
-from src.web.schemas import BoardCreate, TaskCreate, TaskMove
+from src.web.schemas import BoardCreate, ColumnAdd, TaskCreate, TaskMove
 
 
 def boards_router(service: KanbanService) -> APIRouter:
@@ -38,6 +38,18 @@ def boards_router(service: KanbanService) -> APIRouter:
     @router.get("/boards/{board_id}")
     def get_board(board_id: str) -> dict:
         return board_to_dict(service.get_board(board_id))
+
+    @router.post(
+        "/boards/{board_id}/columns", status_code=201
+    )
+    def add_column(board_id: str, payload: ColumnAdd) -> dict:
+        service.add_column(board_id, payload.name, payload.id)
+        return board_to_dict(service.get_board(board_id))
+
+    @router.delete("/boards/{board_id}/columns/{column_id}")
+    def remove_column(board_id: str, column_id: int) -> dict:
+        service.remove_column(board_id, column_id)
+        return {"status": "ok"}
 
     @router.post(
         "/boards/{board_id}/tasks", status_code=201

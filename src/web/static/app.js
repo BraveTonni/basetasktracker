@@ -37,12 +37,6 @@ function toast(message) {
   }, 3000);
 }
 
-function escapeHtml(value) {
-  const div = document.createElement("div");
-  div.textContent = value;
-  return div.innerHTML;
-}
-
 async function loadBoards() {
   boards = await api("/boards");
   boardSelect.innerHTML = "";
@@ -85,6 +79,35 @@ function renderBoard(board) {
   for (const column of board.columns) {
     boardEl.append(renderColumn(board, column));
   }
+  boardEl.append(renderColumnForm(board));
+}
+
+function renderColumnForm(board) {
+  const section = document.createElement("section");
+  section.className = "column add-column";
+
+  const form = document.createElement("form");
+  form.className = "add-form";
+  form.innerHTML = `
+    <input name="name" maxlength="100" required
+           placeholder="Новая колонка" autocomplete="off" />
+    <button type="submit" title="Добавить колонку">+</button>`;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const name = new FormData(form).get("name").trim();
+    if (!name) return;
+    try {
+      await api(`/boards/${board.id}/columns`, {
+        method: "POST",
+        body: JSON.stringify({ name }),
+      });
+      await loadBoard(board.id);
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+  section.append(form);
+  return section;
 }
 
 function renderColumn(board, column) {
@@ -94,9 +117,13 @@ function renderColumn(board, column) {
 
   const head = document.createElement("div");
   head.className = "column-head";
-  head.innerHTML = `
-    <h2>${escapeHtml(column.name)}</h2>
-    <span class="count">${column.tasks.length}</span>`;
+  const title = document.createElement("h2");
+  title.textContent = column.name;
+  const tools = document.createElement("div");
+  tools.className = "column-tools";
+  tools.innerHTML = `<span class="count">${column.tasks.length}</span>`;
+  tools.append(columnDeleteButton(board, column));
+  head.append(title, tools);
   section.append(head);
 
   const tasks = document.createElement("div");
@@ -158,6 +185,30 @@ function renderColumn(board, column) {
   });
 
   return section;
+}
+
+function columnDeleteButton(board, column) {
+  const del = document.createElement("button");
+  del.className = "column-delete";
+  del.type = "button";
+  del.title = "Удалить колонку";
+  del.textContent = "✕";
+  del.addEventListener("click", async () => {
+    const confirmed = confirm(
+      `Удалить колонку «${column.name}»?`,
+    );
+    if (!confirmed) return;
+    try {
+      await api(
+        `/boards/${board.id}/columns/${column.id}`,
+        { method: "DELETE" },
+      );
+      await loadBoard(board.id);
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+  return del;
 }
 
 function renderTask(task) {
