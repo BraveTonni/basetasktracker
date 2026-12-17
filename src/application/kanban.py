@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 from src.application.ports import BoardRepository, EventBus
 from src.domain.board import Board
 from src.domain.column import Column
-from src.domain.errors import NotFoundError
+from src.domain.errors import NotFoundError, ValidationError
 from src.domain.task import Task
 
 BOARD_CREATED = "kanban.board.created"
@@ -35,6 +35,8 @@ class KanbanService:
     def create_board(
         self, board_id: str, name: str, columns: list[tuple[int, str]]
     ) -> Board:
+        if self._repository.get(board_id) is not None:
+            raise ValidationError(f"Board {board_id} already exists")
         board = Board(board_id, name)
         for column_id, column_name in columns:
             board.add_column(Column(column_id, column_name, column_id))
@@ -42,7 +44,6 @@ class KanbanService:
         self._events.publish(
             BOARD_CREATED,
             {"board_id": board.id, "name": board.name},
-            event_id=f"board.created:{board.id}",
         )
         return board
 
@@ -64,7 +65,6 @@ class KanbanService:
                 "column_id": column_id,
                 "name": name,
             },
-            event_id=f"column.added:{board_id}:{column_id}",
         )
         return column
 
@@ -75,7 +75,6 @@ class KanbanService:
         self._events.publish(
             COLUMN_REMOVED,
             {"board_id": board_id, "column_id": column_id},
-            event_id=f"column.removed:{board_id}:{column_id}",
         )
 
     def create_task(
@@ -99,7 +98,6 @@ class KanbanService:
                 "title": title,
                 "description": description,
             },
-            event_id=f"task.created:{task.id}",
         )
         return task
 
@@ -127,5 +125,4 @@ class KanbanService:
         self._events.publish(
             TASK_DELETED,
             {"board_id": board_id, "task_id": str(task_id)},
-            event_id=f"task.deleted:{task_id}",
         )

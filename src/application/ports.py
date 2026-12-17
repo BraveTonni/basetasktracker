@@ -24,7 +24,14 @@ class BoardRepository(ABC):
 
 
 class EventBus(ABC):
-    """Outbound port used to publish domain events."""
+    """Outbound port used to publish domain events.
+
+    ``kind`` identifies what happened; ``event_id`` is only a
+    unique handle. Adapters mint a random uuid4 hex per publish
+    when the caller omits it. Never derive event_id from domain
+    state: the bus rejects a reused id paired with a different
+    payload (409).
+    """
 
     @abstractmethod
     def publish(

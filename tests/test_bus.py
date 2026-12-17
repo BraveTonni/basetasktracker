@@ -1,5 +1,6 @@
 import asyncio
 import http.client
+import re
 from unittest.mock import patch
 
 import pytest
@@ -41,6 +42,21 @@ def test_fanout_reaches_hub_and_inner_bus() -> None:
         "event_id": "e1",
     }
     assert stored[0]["kind"] == "kanban.sample"
+
+
+def test_fanout_mints_one_uuid_event_id_for_both_channels() -> None:
+    async def scenario() -> tuple[dict, dict]:
+        hub = EventHub()
+        inner = MemoryEventBus()
+        bus: EventBus = FanOutBus(inner, hub)
+        queue = hub.subscribe()
+        bus.publish("kanban.sample", {"a": 1})
+        hub_event = await asyncio.wait_for(queue.get(), timeout=1)
+        return hub_event, inner.events[0]
+
+    hub_event, stored = asyncio.run(scenario())
+    assert re.fullmatch(r"[0-9a-f]{32}", hub_event["event_id"])
+    assert hub_event["event_id"] == stored["event_id"]
 
 
 def test_unsubscribed_queue_gets_nothing() -> None:

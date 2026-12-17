@@ -6,6 +6,7 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
+from uuid import uuid4
 
 from src.application.ports import EventBus, EventBusError
 
@@ -77,7 +78,6 @@ class HttpEventBus(EventBus):
             "kind": kind,
             "sender_id": self._sender_id,
             "payload": payload,
+            "event_id": event_id or uuid4().hex,
         }
-        if event_id is not None:
-            body["event_id"] = event_id
         return self._request("POST", "/v1/events", body=body)
