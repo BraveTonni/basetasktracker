@@ -83,11 +83,11 @@ async function loadBoard(boardId) {
 function renderBoard(board) {
   boardEl.innerHTML = "";
   for (const column of board.columns) {
-    boardEl.append(renderColumn(column));
+    boardEl.append(renderColumn(board, column));
   }
 }
 
-function renderColumn(column) {
+function renderColumn(board, column) {
   const section = document.createElement("section");
   section.className = "column";
   section.dataset.columnId = column.id;

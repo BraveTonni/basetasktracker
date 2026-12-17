@@ -25,11 +25,19 @@ anything from the outer layers.
 
 ## Event bus
 
-Set env vars (see `.env.example`):
+Local bus (Docker, from `~/Downloads/event-bus (3)/event-bus`):
+
+```bash
+make bus-up       # start web + postgres
+make bus-token    # issue a fresh JWT for the kanban client
+make bus-status   # health check
+```
+
+Put the result into `.env` (see `.env.example`):
 
 ```bash
 EVENT_BUS_URL=http://localhost:8000
-EVENT_BUS_TOKEN=<jwt from bus cli>
+EVENT_BUS_TOKEN=<jwt from make bus-token>
 EVENT_BUS_SENDER=kanban
 ```
 
@@ -58,16 +66,17 @@ The schema is created on startup; no migrations needed.
 Web UI + API (FastAPI):
 
 ```bash
-uv run uvicorn src.web.app:create_app --factory --host 0.0.0.0 --port 8080
+make run    # or: uv run uvicorn src.web.app:create_app --factory --host 0.0.0.0 --port 8080
 ```
 
 Open http://localhost:8080 — kanban UI is served from `/`,
 REST API lives under `/api/v1` (OpenAPI docs at `/docs`).
+`make help` lists all targets (run, test, lint, bus-*).
 
 ## Tests
 
 ```bash
-uv run pytest
+make test   # or: uv run pytest
 ```
 
 ## API
