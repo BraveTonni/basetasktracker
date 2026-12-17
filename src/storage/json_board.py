@@ -44,6 +44,9 @@ class JsonStringBoardRepository(BoardRepository):
         self._cache[board_id] = board
         return board
 
+    def list_ids(self) -> list[str]:
+        return list(self._raw_data)
+
     def save(self, board: Board) -> None:
         serialized = {
             "id": board.id,

@@ -3,7 +3,10 @@ name = "baseapp"
 version = "0.1.0"
 description = "Add your description here"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "fastapi>=0.168.1",
+    "uvicorn>=0.58.0",
+]
 
 [dependency-groups]
 dev = [

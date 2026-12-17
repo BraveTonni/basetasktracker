@@ -11,5 +11,8 @@ class DatabaseStorage(BoardRepository):
     def find_by_id(self, board_id: str) -> Board | None:
         pass
 
+    def list_ids(self) -> list[str]:
+        return []
+
     def save(self, board: Board) -> None:
         pass

@@ -17,7 +17,12 @@ class KanbanController:
                     "id": c.id,
                     "name": c.name,
                     "tasks": [
-                        {"id": str(t.id), "title": t.title} for t in c.tasks
+                        {
+                            "id": str(t.id),
+                            "title": t.title,
+                            "description": t.description,
+                        }
+                        for t in c.tasks
                     ],
                 }
                 for c in board.columns
@@ -25,13 +30,27 @@ class KanbanController:
         }
 
     def create_task(
-        self, board_id: str, column_id: int, title: str
+        self,
+        board_id: str,
+        column_id: int,
+        title: str,
+        description: str = "",
     ) -> dict:
-        task = self._service.create_task(board_id, column_id, title)
-        return {"id": str(task.id), "title": task.title}
+        task = self._service.create_task(
+            board_id, column_id, title, description
+        )
+        return {
+            "id": str(task.id),
+            "title": task.title,
+            "description": task.description,
+        }
 
     def move_task(
         self, board_id: str, task_id: str, new_column_id: int
     ) -> dict:
         self._service.move_task(board_id, UUID(task_id), new_column_id)
+        return {"status": "ok"}
+
+    def delete_task(self, board_id: str, task_id: str) -> dict:
+        self._service.delete_task(board_id, UUID(task_id))
         return {"status": "ok"}

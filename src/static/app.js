@@ -1,0 +1,259 @@
+const boardSelect = document.getElementById("board-select");
+const boardEl = document.getElementById("board");
+const toastEl = document.getElementById("toast");
+const dialog = document.getElementById("board-dialog");
+const boardForm = document.getElementById("board-form");
+
+let boards = [];
+let currentBoardId = null;
+let toastTimer = null;
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const body = await res.json();
+      if (body.detail) detail = body.detail;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(detail);
+  }
+  return res.json();
+}
+
+function toast(message) {
+  toastEl.textContent = message;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastEl.hidden = true;
+  }, 3000);
+}
+
+function escapeHtml(value) {
+  const div = document.createElement("div");
+  div.textContent = value;
+  return div.innerHTML;
+}
+
+async function loadBoards() {
+  boards = await api("/api/boards");
+  boardSelect.innerHTML = "";
+  for (const board of boards) {
+    const option = document.createElement("option");
+    option.value = board.id;
+    option.textContent = board.name;
+    boardSelect.append(option);
+  }
+  if (!boards.length) {
+    currentBoardId = null;
+    renderEmpty();
+    return;
+  }
+  if (!boards.some((b) => b.id === currentBoardId)) {
+    currentBoardId = boards[0].id;
+  }
+  boardSelect.value = currentBoardId;
+  await loadBoard(currentBoardId);
+}
+
+function renderEmpty() {
+  boardEl.innerHTML = `
+    <div class="empty">
+      <p>Досок пока нет.</p>
+      <button class="btn primary" id="empty-create">Создать доску</button>
+    </div>`;
+  document
+    .getElementById("empty-create")
+    .addEventListener("click", openDialog);
+}
+
+async function loadBoard(boardId) {
+  const board = await api(`/api/boards/${encodeURIComponent(boardId)}`);
+  renderBoard(board);
+}
+
+function renderBoard(board) {
+  boardEl.innerHTML = "";
+  for (const column of board.columns) {
+    boardEl.append(renderColumn(column));
+  }
+}
+
+function renderColumn(column) {
+  const section = document.createElement("section");
+  section.className = "column";
+  section.dataset.columnId = column.id;
+
+  const head = document.createElement("div");
+  head.className = "column-head";
+  head.innerHTML = `
+    <h2>${escapeHtml(column.name)}</h2>
+    <span class="count">${column.tasks.length}</span>`;
+  section.append(head);
+
+  const tasks = document.createElement("div");
+  tasks.className = "tasks";
+  for (const task of column.tasks) {
+    tasks.append(renderTask(task));
+  }
+  section.append(tasks);
+
+  const form = document.createElement("form");
+  form.className = "add-form";
+  form.innerHTML = `
+    <input name="title" maxlength="300" required
+           placeholder="Новая задача" autocomplete="off" />
+    <button type="submit" title="Добавить">+</button>`;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const title = new FormData(form).get("title").trim();
+    if (!title) return;
+    try {
+      await api(`/api/boards/${board.id}/tasks`, {
+        method: "POST",
+        body: JSON.stringify({
+          column_id: column.id,
+          title,
+        }),
+      });
+      await loadBoard(board.id);
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+  section.append(form);
+
+  section.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    section.classList.add("drag-over");
+  });
+  section.addEventListener("dragleave", () => {
+    section.classList.remove("drag-over");
+  });
+  section.addEventListener("drop", async (event) => {
+    event.preventDefault();
+    section.classList.remove("drag-over");
+    const taskId = event.dataTransfer.getData("text/task-id");
+    if (!taskId) return;
+    try {
+      await api(
+        `/api/boards/${board.id}/tasks/${encodeURIComponent(taskId)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ column_id: column.id }),
+        },
+      );
+      await loadBoard(board.id);
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+
+  return section;
+}
+
+function renderTask(task) {
+  const card = document.createElement("article");
+  card.className = "task";
+  card.draggable = true;
+  card.dataset.taskId = task.id;
+
+  const title = document.createElement("p");
+  title.className = "task-title";
+  title.textContent = task.title;
+  card.append(title);
+
+  if (task.description) {
+    const desc = document.createElement("p");
+    desc.className = "task-desc";
+    desc.textContent = task.description;
+    card.append(desc);
+  }
+
+  const del = document.createElement("button");
+  del.className = "task-delete";
+  del.type = "button";
+  del.title = "Удалить";
+  del.textContent = "✕";
+  del.addEventListener("click", async () => {
+    try {
+      await api(
+        `/api/boards/${currentBoardId}/tasks/${encodeURIComponent(task.id)}`,
+        { method: "DELETE" },
+      );
+      await loadBoard(currentBoardId);
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+  card.append(del);
+
+  card.addEventListener("dragstart", (event) => {
+    event.dataTransfer.setData("text/task-id", task.id);
+    event.dataTransfer.effectAllowed = "move";
+    requestAnimationFrame(() => card.classList.add("dragging"));
+  });
+  card.addEventListener("dragend", () => {
+    card.classList.remove("dragging");
+  });
+
+  return card;
+}
+
+function openDialog() {
+  boardForm.reset();
+  dialog.showModal();
+}
+
+document
+  .getElementById("new-board-btn")
+  .addEventListener("click", openDialog);
+
+document.getElementById("board-cancel").addEventListener("click", () => {
+  dialog.close();
+});
+
+boardForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = new FormData(boardForm);
+  const name = data.get("name").trim();
+  if (!name) return;
+  const columns = data
+    .get("columns")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map((columnName, index) => ({ id: index + 1, name: columnName }));
+  try {
+    const board = await api("/api/boards", {
+      method: "POST",
+      body: JSON.stringify({
+        name,
+        columns: columns.length ? columns : null,
+      }),
+    });
+    dialog.close();
+    currentBoardId = board.id;
+    await loadBoards();
+    toast(`Доска «${board.name}» создана`);
+  } catch (error) {
+    toast(error.message);
+  }
+});
+
+boardSelect.addEventListener("change", async () => {
+  currentBoardId = boardSelect.value;
+  try {
+    await loadBoard(currentBoardId);
+  } catch (error) {
+    toast(error.message);
+  }
+});
+
+loadBoards().catch((error) => toast(error.message));
