@@ -4,5 +4,7 @@ __pycache__
 *.pyc
 .ruff_cache
 tmp
+.env
+data
 Dockerfile
 .dockerignore

@@ -1,5 +1,6 @@
 """HTTP adapter for the external event bus."""
 
+import http.client
 import json
 import os
 import urllib.error
@@ -58,9 +59,11 @@ class HttpEventBus(EventBus):
             raise EventBusError(
                 f"{method} {path} rejected: {error.code} {detail}"
             ) from error
-        except urllib.error.URLError as error:
+        except (OSError, http.client.HTTPException) as error:
+            # Covers URLError, refused/reset sockets and
+            # RemoteDisconnected, which escapes urlopen unwrapped.
             raise EventBusError(
-                f"{method} {path} unreachable: {error.reason}"
+                f"{method} {path} unreachable: {error}"
             ) from error
         try:
             return json.loads(raw)

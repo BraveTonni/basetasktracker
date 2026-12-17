@@ -14,7 +14,9 @@ from src.infrastructure.bus.fanout import FanOutBus
 from src.infrastructure.bus.hub import EventHub
 from src.infrastructure.repository.sqlite import SqliteBoardRepository
 from src.web.errors import register_error_handlers
-from src.web.routes import register_routes
+from src.web.routers.boards import boards_router
+from src.web.routers.events import events_router
+from src.web.routers.health import health_router
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -41,7 +43,9 @@ def create_app(
 
     app = FastAPI(title="Task Tracker", version="0.2.0")
     register_error_handlers(app)
-    register_routes(app, service, hub)
+    app.include_router(health_router())
+    app.include_router(boards_router(service))
+    app.include_router(events_router(hub))
     if seed:
         _seed(service)
     app.mount(

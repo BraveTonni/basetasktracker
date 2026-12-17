@@ -1,7 +1,12 @@
 import asyncio
+import http.client
+from unittest.mock import patch
 
-from src.application.ports import EventBus
+import pytest
+
+from src.application.ports import EventBus, EventBusError
 from src.infrastructure.bus.fanout import FanOutBus
+from src.infrastructure.bus.http import HttpEventBus
 from src.infrastructure.bus.hub import EventHub
 from src.infrastructure.bus.memory import MemoryEventBus
 
@@ -48,3 +53,15 @@ def test_unsubscribed_queue_gets_nothing() -> None:
         assert queue.empty()
 
     asyncio.run(scenario())
+
+
+def test_http_bus_wraps_broken_connection() -> None:
+    """RemoteDisconnected escapes urlopen unwrapped; must be
+    converted to EventBusError so the API can answer 502."""
+    bus = HttpEventBus("http://bus.invalid", "token", "sender")
+    with patch(
+        "urllib.request.urlopen",
+        side_effect=http.client.RemoteDisconnected("bye"),
+    ):
+        with pytest.raises(EventBusError):
+            bus.publish("kanban.sample", {})

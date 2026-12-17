@@ -1,3 +1,5 @@
+const API = "/api/v1";
+
 const boardSelect = document.getElementById("board-select");
 const boardEl = document.getElementById("board");
 const toastEl = document.getElementById("toast");
@@ -9,7 +11,7 @@ let currentBoardId = null;
 let toastTimer = null;
 
 async function api(path, options = {}) {
-  const res = await fetch(path, {
+  const res = await fetch(`${API}${path}`, {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
@@ -42,7 +44,7 @@ function escapeHtml(value) {
 }
 
 async function loadBoards() {
-  boards = await api("/api/boards");
+  boards = await api("/boards");
   boardSelect.innerHTML = "";
   for (const board of boards) {
     const option = document.createElement("option");
@@ -74,7 +76,7 @@ function renderEmpty() {
 }
 
 async function loadBoard(boardId) {
-  const board = await api(`/api/boards/${encodeURIComponent(boardId)}`);
+  const board = await api(`/boards/${encodeURIComponent(boardId)}`);
   renderBoard(board);
 }
 
@@ -115,7 +117,7 @@ function renderColumn(column) {
     const title = new FormData(form).get("title").trim();
     if (!title) return;
     try {
-      await api(`/api/boards/${board.id}/tasks`, {
+      await api(`/boards/${board.id}/tasks`, {
         method: "POST",
         body: JSON.stringify({
           column_id: column.id,
@@ -143,7 +145,7 @@ function renderColumn(column) {
     if (!taskId) return;
     try {
       await api(
-        `/api/boards/${board.id}/tasks/${encodeURIComponent(taskId)}`,
+        `/boards/${board.id}/tasks/${encodeURIComponent(taskId)}`,
         {
           method: "PATCH",
           body: JSON.stringify({ column_id: column.id }),
@@ -184,7 +186,7 @@ function renderTask(task) {
   del.addEventListener("click", async () => {
     try {
       await api(
-        `/api/boards/${currentBoardId}/tasks/${encodeURIComponent(task.id)}`,
+        `/boards/${currentBoardId}/tasks/${encodeURIComponent(task.id)}`,
         { method: "DELETE" },
       );
       await loadBoard(currentBoardId);
@@ -231,7 +233,7 @@ boardForm.addEventListener("submit", async (event) => {
     .filter(Boolean)
     .map((columnName, index) => ({ id: index + 1, name: columnName }));
   try {
-    const board = await api("/api/boards", {
+    const board = await api("/boards", {
       method: "POST",
       body: JSON.stringify({
         name,
@@ -270,7 +272,7 @@ function scheduleRefresh(reloadBoardList) {
   }, 50);
 }
 
-const eventStream = new EventSource("/api/events");
+const eventStream = new EventSource(`${API}/events`);
 
 eventStream.onmessage = (message) => {
   let event;
