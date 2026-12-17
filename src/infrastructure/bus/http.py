@@ -1,27 +1,27 @@
+"""HTTP adapter for the external event bus."""
+
 import json
 import os
 import urllib.error
 import urllib.parse
 import urllib.request
 
-from src.bus.base import BusPage, EventBus, EventBusError
+from src.application.ports import EventBus, EventBusError
 
 
 class HttpEventBus(EventBus):
-    """Connection to an external event bus over HTTP."""
+    """Publishes events to the bus HTTP API."""
 
     def __init__(self, base_url: str, token: str, sender_id: str):
         self._base_url = base_url.rstrip("/")
         self._token = token
         self._sender_id = sender_id
 
-    @property
-    def sender_id(self) -> str:
-        return self._sender_id
-
     @classmethod
     def from_env(cls) -> HttpEventBus:
-        base_url = os.environ.get("EVENT_BUS_URL", "http://localhost:8000")
+        base_url = os.environ.get(
+            "EVENT_BUS_URL", "http://localhost:8000"
+        )
         token = os.environ.get("EVENT_BUS_TOKEN", "")
         sender_id = os.environ.get("EVENT_BUS_SENDER", "kanban")
         if not token:
@@ -78,15 +78,3 @@ class HttpEventBus(EventBus):
         if event_id is not None:
             body["event_id"] = event_id
         return self._request("POST", "/v1/events", body=body)
-
-    def read(
-        self, after: int = 0, limit: int = 100, kind: str | None = None
-    ) -> BusPage:
-        query: dict = {"after": after, "limit": limit}
-        if kind is not None:
-            query["kind"] = kind
-        data = self._request("GET", "/v1/events", query=query)
-        return BusPage(
-            events=data.get("events", []),
-            next=int(data.get("next", after)),
-        )

@@ -1,6 +1,12 @@
 import os
 from pathlib import Path
 
+DEFAULT_COLUMNS: list[tuple[int, str]] = [
+    (1, "To Do"),
+    (2, "In Progress"),
+    (3, "Done"),
+]
+
 
 def load_env(path: str | Path = ".env") -> None:
     """Load KEY=VALUE lines from a .env file into os.environ.
@@ -23,3 +29,8 @@ def load_env(path: str | Path = ".env") -> None:
 
 def data_dir() -> Path:
     return Path(os.environ.get("DATA_DIR", "data"))
+
+
+def db_path() -> Path:
+    """Path of the SQLite database file inside the data directory."""
+    return data_dir() / "kanban.db"
