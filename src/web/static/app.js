@@ -256,4 +256,39 @@ boardSelect.addEventListener("change", async () => {
   }
 });
 
+// --- live updates: server-sent events ---
+
+let refreshTimer = null;
+
+function scheduleRefresh(reloadBoardList) {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    const run = reloadBoardList
+      ? loadBoards
+      : () => loadBoard(currentBoardId);
+    run().catch((error) => toast(error.message));
+  }, 50);
+}
+
+const eventStream = new EventSource("/api/events");
+
+eventStream.onmessage = (message) => {
+  let event;
+  try {
+    event = JSON.parse(message.data);
+  } catch {
+    return;
+  }
+  const payload = event.payload || {};
+  if (event.kind === "kanban.board.created") {
+    scheduleRefresh(true);
+  } else if (payload.board_id === currentBoardId) {
+    scheduleRefresh(false);
+  }
+};
+
+eventStream.onerror = () => {
+  // EventSource reconnects on its own.
+};
+
 loadBoards().catch((error) => toast(error.message));
